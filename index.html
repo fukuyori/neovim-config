@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Neovim Config</title>
+  <link rel="stylesheet" href="/src/styles.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Top Toolbar -->
+    <header id="toolbar">
+      <div class="toolbar-left">
+        <h1 class="app-title">Neovim Config</h1>
+        <span class="app-version">v0.1.0</span>
+        <span id="settings-count" class="settings-count"></span>
+      </div>
+      <div class="toolbar-actions">
+        <button class="toolbar-btn" id="btn-save" title="Save">
+          <span class="btn-icon">⤓</span>
+          <span class="btn-label">Save</span>
+        </button>
+        <button class="toolbar-btn" id="btn-preview" title="Preview">
+          <span class="btn-icon">👁</span>
+          <span class="btn-label">Preview</span>
+        </button>
+        <button class="toolbar-btn" id="btn-check" title="Check Syntax">
+          <span class="btn-icon">✓</span>
+          <span class="btn-label">Check</span>
+        </button>
+        <button class="toolbar-btn" id="btn-reload" title="Reload Config">
+          <span class="btn-icon">↻</span>
+          <span class="btn-label">Reload</span>
+        </button>
+        <div class="toolbar-divider"></div>
+        <button class="toolbar-btn danger" id="btn-reset" title="Reset All">
+          <span class="btn-icon">⟲</span>
+          <span class="btn-label">Reset</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Tab Bar -->
+    <nav id="tab-bar">
+      <button class="tab-btn active" data-tab="settings">
+        <span class="tab-icon">⚙</span>
+        Settings
+      </button>
+      <button class="tab-btn" data-tab="plugins">
+        <span class="tab-icon">❏</span>
+        Plugins
+      </button>
+      <button class="tab-btn" data-tab="custom">
+        <span class="tab-icon">✎</span>
+        Custom
+      </button>
+    </nav>
+
+    <!-- Main Container -->
+    <div id="container">
+      <!-- Sidebar (Categories) -->
+      <aside id="sidebar">
+        <div class="search-box">
+          <span class="search-icon">⌕</span>
+          <input type="text" id="search-input" placeholder="Search settings...">
+        </div>
+        <div id="category-list"></div>
+      </aside>
+
+      <!-- Content Area -->
+      <main id="main">
+        <!-- Settings Tab -->
+        <div id="tab-settings" class="tab-content active">
+          <div id="content">
+            <div id="content-title"></div>
+            <div id="settings-list"></div>
+          </div>
+        </div>
+        
+        <!-- Plugins Tab -->
+        <div id="tab-plugins" class="tab-content">
+          <div class="plugins-header">
+            <span class="plugins-title">Plugins</span>
+            <div class="plugins-actions">
+              <button class="btn-small" id="btn-add-catalog">+ Catalog</button>
+              <button class="btn-small" id="btn-add-manual">+ Manual</button>
+            </div>
+          </div>
+          <div id="plugins-list"></div>
+        </div>
+        
+        <!-- Custom Tab -->
+        <div id="tab-custom" class="tab-content">
+          <div class="custom-header">
+            <span class="custom-title">Custom Lua Code</span>
+            <span class="custom-hint">Keymaps, autocmds, etc.</span>
+          </div>
+          <textarea id="custom-code" spellcheck="false" placeholder="-- Write your custom Lua code here
+-- Examples:
+-- vim.g.mapleader = ' '
+-- vim.keymap.set('n', '<Leader>w', ':w<CR>')"></textarea>
+        </div>
+      </main>
+    </div>
+
+    <!-- Status Bar -->
+    <footer id="status-bar">
+      <span id="config-path"></span>
+      <span id="status-text">Ready</span>
+    </footer>
+
+    <!-- Modal: Preview -->
+    <div id="modal" class="hidden">
+      <div id="modal-content">
+        <div id="modal-header">
+          <span>Preview - init.lua</span>
+          <button id="modal-close">&times;</button>
+        </div>
+        <pre id="modal-body"></pre>
+      </div>
+    </div>
+    
+    <!-- Modal: Plugin Catalog -->
+    <div id="catalog-modal" class="hidden">
+      <div id="catalog-content">
+        <div id="catalog-header">
+          <span>Plugin Catalog</span>
+          <button id="catalog-close">&times;</button>
+        </div>
+        <div id="catalog-body">
+          <div id="catalog-sidebar">
+            <div id="catalog-categories"></div>
+          </div>
+          <div id="catalog-main">
+            <div id="catalog-list"></div>
+            <div id="catalog-preview">
+              <div class="preview-label">Preview</div>
+              <pre id="catalog-preview-code"></pre>
+            </div>
+          </div>
+        </div>
+        <div id="catalog-footer">
+          <button class="btn-primary" id="catalog-add">Add Selected</button>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Modal: Add Plugin Manual -->
+    <div id="manual-modal" class="hidden">
+      <div id="manual-content">
+        <div id="manual-header">
+          <span>Add Plugin</span>
+          <button id="manual-close">&times;</button>
+        </div>
+        <div id="manual-body">
+          <label class="input-label">Plugin Name (owner/repo)</label>
+          <input type="text" id="manual-name" placeholder="nvim-telescope/telescope.nvim">
+          <div id="manual-suggestions"></div>
+          <label class="input-label">Options (optional)</label>
+          <textarea id="manual-options" placeholder='branch = "main",
+build = ":TSUpdate",'></textarea>
+        </div>
+        <div id="manual-footer">
+          <button class="btn-primary" id="manual-add">Add</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="hidden"></div>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
