@@ -59,6 +59,8 @@ chmod +x scripts/build-linux.sh
 ```bash
 chmod +x scripts/build-macos.sh
 ./scripts/build-macos.sh
+# or
+npm run build:mac
 ```
 
 **Output:**
@@ -67,6 +69,8 @@ chmod +x scripts/build-macos.sh
 
 For universal binary (Intel + Apple Silicon):
 ```bash
+./scripts/build-macos.sh --universal
+# or
 npm run tauri build -- --target universal-apple-darwin
 ```
 

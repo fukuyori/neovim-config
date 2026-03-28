@@ -5,9 +5,12 @@
 
 set -e
 
+PRODUCT_NAME="Neovim Config"
+APP_VERSION="$(node -p "require('./package.json').version")"
+
 echo "========================================"
-echo " Neovim Config GUI - macOS Build"
-echo " Version: 0.1.0"
+echo " ${PRODUCT_NAME} GUI - macOS Build"
+echo " Version: ${APP_VERSION}"
 echo "========================================"
 echo ""
 
@@ -45,28 +48,46 @@ if ! command -v rustc &> /dev/null; then
 fi
 echo -e "  Rust: ${GREEN}$(rustc --version)${NC}"
 
+# Ensure Tauri icons exist for bundling
+if [ ! -f "src-tauri/icons/32x32.png" ] || [ ! -f "src-tauri/icons/icon.icns" ] || [ ! -f "src-tauri/icons/icon.ico" ]; then
+    echo "  Generating missing Tauri icons from src-tauri/icons/app-icon.png..."
+    npx tauri icon src-tauri/icons/app-icon.png
+fi
+echo -e "  Tauri icons: ${GREEN}OK${NC}"
+
 # Check architecture
 ARCH=$(uname -m)
 echo -e "  Architecture: ${GREEN}${ARCH}${NC}"
 
-# Add Rust targets for universal binary (optional)
+# Build options
+BUILD_ARGS=""
+BUILD_MODE="native architecture"
+
+if [[ "${1:-}" == "--universal" ]] || [[ "${BUILD_UNIVERSAL:-}" == "1" ]]; then
+    BUILD_ARGS="--target universal-apple-darwin"
+    BUILD_MODE="universal"
+fi
+
+# Add Rust targets only for universal builds
 echo ""
 echo -e "${YELLOW}[2/5] Checking Rust targets...${NC}"
 
-if [[ "$ARCH" == "arm64" ]]; then
-    # On Apple Silicon, optionally add x86_64 target for universal binary
-    if ! rustup target list --installed | grep -q "x86_64-apple-darwin"; then
-        echo "  Adding x86_64-apple-darwin target for universal binary..."
-        rustup target add x86_64-apple-darwin
+if [[ "$BUILD_MODE" == "universal" ]]; then
+    if [[ "$ARCH" == "arm64" ]]; then
+        if ! rustup target list --installed | grep -q "x86_64-apple-darwin"; then
+            echo "  Adding x86_64-apple-darwin target for universal binary..."
+            rustup target add x86_64-apple-darwin
+        fi
+        echo -e "  Targets: ${GREEN}arm64, x86_64 (universal)${NC}"
+    else
+        if ! rustup target list --installed | grep -q "aarch64-apple-darwin"; then
+            echo "  Adding aarch64-apple-darwin target for universal binary..."
+            rustup target add aarch64-apple-darwin
+        fi
+        echo -e "  Targets: ${GREEN}x86_64, arm64 (universal)${NC}"
     fi
-    echo -e "  Targets: ${GREEN}arm64, x86_64 (universal)${NC}"
 else
-    # On Intel, optionally add arm64 target
-    if ! rustup target list --installed | grep -q "aarch64-apple-darwin"; then
-        echo "  Adding aarch64-apple-darwin target for universal binary..."
-        rustup target add aarch64-apple-darwin
-    fi
-    echo -e "  Targets: ${GREEN}x86_64, arm64 (universal)${NC}"
+    echo -e "  Targets: ${GREEN}${ARCH} only${NC}"
 fi
 
 # Install npm dependencies
@@ -84,18 +105,63 @@ echo ""
 echo -e "${YELLOW}[5/5] Building Tauri application...${NC}"
 echo "  This may take several minutes on first build..."
 
-# Build options
-BUILD_ARGS=""
-
 # Ask for universal binary (optional)
-read -p "Build universal binary (Intel + Apple Silicon)? (y/N) " -n 1 -r
-echo
-if [[ $REPLY =~ ^[Yy]$ ]]; then
-    BUILD_ARGS="--target universal-apple-darwin"
+if [[ "$BUILD_MODE" == "universal" ]]; then
     echo "  Building universal binary..."
+elif [[ ! -t 0 ]]; then
+    echo "  Non-interactive shell detected, building native architecture binary..."
+else
+    read -p "Build universal binary (Intel + Apple Silicon)? (y/N) " -n 1 -r
+    echo
+    if [[ $REPLY =~ ^[Yy]$ ]]; then
+        BUILD_ARGS="--target universal-apple-darwin"
+        BUILD_MODE="universal"
+        echo "  Building universal binary..."
+    fi
 fi
 
-npm run tauri build -- $BUILD_ARGS
+if ! npm run tauri build -- $BUILD_ARGS; then
+    echo ""
+    echo -e "${YELLOW}  Tauri DMG bundling failed, attempting headless-safe DMG fallback...${NC}"
+
+    TARGET_ROOT="src-tauri/target/release"
+    if [[ "$BUILD_MODE" == "universal" ]]; then
+        TARGET_ROOT="src-tauri/target/universal-apple-darwin/release"
+    fi
+
+    APP_PATH="${TARGET_ROOT}/bundle/macos/${PRODUCT_NAME}.app"
+    DMG_SCRIPT="${TARGET_ROOT}/bundle/dmg/bundle_dmg.sh"
+    DMG_DIR="${TARGET_ROOT}/bundle/dmg"
+
+    if [[ ! -d "${APP_PATH}" ]]; then
+        echo -e "${RED}Error: app bundle was not created, so DMG fallback could not run.${NC}"
+        exit 1
+    fi
+
+    mkdir -p "${DMG_DIR}"
+
+    if [[ "$BUILD_MODE" == "universal" ]]; then
+        DMG_ARCH="universal"
+    else
+        if [[ "$ARCH" == "arm64" ]]; then
+            DMG_ARCH="aarch64"
+        else
+            DMG_ARCH="x86_64"
+        fi
+    fi
+
+    DMG_PATH="${DMG_DIR}/${PRODUCT_NAME}_${APP_VERSION}_${DMG_ARCH}.dmg"
+
+    "${DMG_SCRIPT}" \
+        --volname "${PRODUCT_NAME}" \
+        --window-size 540 380 \
+        --icon-size 128 \
+        --icon "${PRODUCT_NAME}.app" 140 170 \
+        --app-drop-link 400 170 \
+        --skip-jenkins \
+        "${DMG_PATH}" \
+        "${TARGET_ROOT}/bundle/macos"
+fi
 
 # Output
 echo ""
